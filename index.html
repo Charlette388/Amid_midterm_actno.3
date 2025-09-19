@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPT-3 Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #FF4820;
+            --secondary: #040C18;
+            --accent: #AE67FA;
+            --text: #ffffff;
+            --text-muted: #81AFDD;
+            --panel-bg: #052D56;
+            --border: #1E3A5F;
+        }
+
+        body {
+            font-family: 'Manrope', sans-serif;
+            background: var(--secondary);
+            color: var(--text);
+            display: flex;
+            min-height: 100vh;
+        }
+
+        
+        .sidebar {
+            width: 280px;
+            background: rgba(4, 12, 24, 0.95);
+            padding: 2rem 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            height: 100vh;
+            position: fixed;
+            overflow-y: auto;
+        }
+
+        .sidebar-logo {
+            font-size: 1.8rem;
+            font-weight: 800;
+            margin-bottom: 2rem;
+            padding: 0 1rem;
+        }
+
+        .sidebar-section {
+            padding: 0 1rem;
+        }
+
+        .sidebar-section h4 {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 0.8rem;
+        }
+
+        .sidebar-link {
+            display: block;
+            padding: 0.8rem 1rem;
+            color: var(--text);
+            text-decoration: none;
+            border-radius: 8px;
+            margin-bottom: 0.3rem;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .sidebar-link:hover,
+        .sidebar-link.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .main-content {
+            flex: 1;
+            margin-left: 280px;
+            padding: 2rem;
+            overflow-y: auto;
+        }
+
+        .page-title {
+            font-size: 2rem;
+            font-weight: 800;
+            margin-bottom: 2rem;
+            background: linear-gradient(89.97deg, #AE67FA 1.84%, #F49867 102.67%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+        }
+
+        .panel-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 0.6rem 1.2rem;
+            border: none;
+            border-radius: 6px;
+            font-family: inherit;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--text);
+            border: 1px solid var(--text);
+        }
+
+        .btn-danger {
+            background: #ff5555;
+            color: white;
+        }
+
+        .btn-sm {
+            padding: 0.4rem 0.8rem;
+            font-size: 0.85rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 0.8rem 1rem;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text);
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 1rem;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: rgba(255, 72, 32, 0.1);
+        }
+
+        .image-preview {
+            width: 100%;
+            max-width: 200px;
+            border-radius: 8px;
+            margin-top: 0.5rem;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .image-preview:hover {
+            transform: scale(1.03);
+        }
+
+        .item-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .item-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 1rem;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .item-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 25px;
+            z-index: 10000;
+            font-family: 'Manrope';
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            body {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+                padding: 1rem;
+            }
+            .main-content {
+                margin-left: 0;
+                padding: 1rem;
+            }
+            .sidebar-logo {
+                text-align: center;
+                margin-bottom: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-logo">GPT-3 Dashboard</div>
+        <div class="sidebar-section">
+            <h4>Manage</h4>
+            <a href="#nav" class="sidebar-link active" data-section="nav">Navigation</a>
+            <a href="#hero" class="sidebar-link" data-section="hero">Hero Section</a>
+            <a href="#companies" class="sidebar-link" data-section="companies">Company Logos</a>
+            <a href="#what-is-gpt3" class="sidebar-link" data-section="gpt3">What is GPT-3</a>
+            <a href="#future" class="sidebar-link" data-section="future">Future Section</a>
+            <a href="#vr" class="sidebar-link" data-section="vr">VR Section</a>
+            <a href="#blog" class="sidebar-link" data-section="blog">Blog Posts</a>
+            <a href="#footer" class="sidebar-link" data-section="footer">Footer</a>
+        </div>
+        <div class="sidebar-section">
+            <h4>Actions</h4>
+            <button id="saveAll" class="sidebar-link btn-primary" style="text-align: center;">💾 Save All</button>
+            <button id="resetAll" class="sidebar-link btn-danger" style="text-align: center;">🔄 Reset All</button>
+        </div>
+    </aside>
+
+   
+    <main class="main-content">
+        <h1 class="page-title">Content Management</h1>
+
+        
+        <section id="nav-panel" class="panel">
+            <div class="panel-title">Navigation</div>
+            <div class="form-group">
+                <label class="form-label">Logo Text</label>
+                <input type="text" id="nav-logo" class="form-control" placeholder="GPT-3">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Menu Items (one per line)</label>
+                <textarea id="nav-menu" class="form-control" rows="5" placeholder="Home&#10;What is GPT?&#10;Open AI&#10;Case Studies&#10;Library"></textarea>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Sign In Button Text</label>
+                <input type="text" id="nav-signin" class="form-control" placeholder="Sign in">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Sign Up Button Text</label>
+                <input type="text" id="nav-signup" class="form-control" placeholder="Sign up">
+            </div>
+        </section>
+
+        <section id="hero-panel" class="panel">
+            <div class="panel-title">Hero Section</div>
+            <div class="form-group">
+                <label class="form-label">Title</label>
+                <input type="text" id="hero-title" class="form-control" placeholder="Let's Build Something amazing with GPT-3 OpenAI">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Description</label>
+                <textarea id="hero-desc" class="form-control" rows="3" placeholder="Yet bed any for travelling assistance indulgence unpleasing..."></textarea>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Get Started Button Text</label>
+                <input type="text" id="hero-btn" class="form-control" placeholder="Get Started">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Hero Image</label>
+                <div>
+                    <img id="hero-image-preview" class="image-preview" src="Header Illustration.png" alt="Hero image">
+                    <div style="margin-top: 0.5rem;">
+                        <button class="btn btn-outline btn-sm" id="upload-hero-image">📤 Upload New Image</button>
+                        <input type="file" id="hero-image-input" accept="image/*" style="display: none;">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+       
+        <section id="companies-panel" class="panel">
+            <div class="panel-title">
+                <span>Company Logos</span>
+                <button class="btn btn-primary btn-sm" id="add-company-logo">➕ Add Logo</button>
+            </div>
+            <div id="company-logos-list" class="item-list">
+               
+            </div>
+        </section>
+
+
+        <section id="gpt3-panel" class="panel">
+            <div class="panel-title">What is GPT-3</div>
+            <div class="form-group">
+                <label class="form-label">Section Label</label>
+                <input type="text" id="gpt3-label" class="form-control" placeholder="What is GPT-3">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Description</label>
+                <textarea id="gpt3-desc" class="form-control" rows="3" placeholder="We so opinion friends me message as delight..."></textarea>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Explore Link Text</label>
+                <input type="text" id="gpt3-link" class="form-control" placeholder="Explore The Library">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Main Heading</label>
+                <input type="text" id="gpt3-heading" class="form-control" placeholder="The possibilities are beyond your imagination">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Features</label>
+                <div id="gpt3-features-list" class="item-list">
+                    <!-- Features will be added here -->
+                </div>
+                <button class="btn btn-primary btn-sm" id="add-gpt3-feature" style="margin-top: 1rem;">➕ Add Feature</button>
+            </div>
+        </section>
+
+        <section id="future-panel" class="panel">
+            <div class="panel-title">
+                <span>Future Section</span>
+                <button class="btn btn-primary btn-sm" id="add-future-feature">➕ Add Feature</button>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Title</label>
+                <textarea id="future-title" class="form-control" rows="2" placeholder="The Future is Now and You Just Need To Realize It..."></textarea>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Link Text</label>
+                <input type="text" id="future-link" class="form-control" placeholder="Request Early Access to Get Started">
+            </div>
+            <div id="future-features-list" class="item-list">
+            </div>
+        </section>
+
+        <section id="vr-panel" class="panel">
+            <div class="panel-title">VR Section</div>
+            <div class="form-group">
+                <label class="form-label">Subtitle</label>
+                <input type="text" id="vr-subtitle" class="form-control" placeholder="Request Early Access to Get Started">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Title</label>
+                <input type="text" id="vr-title" class="form-control" placeholder="The possibilities are beyond your imagination">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Description</label>
+                <textarea id="vr-desc" class="form-control" rows="3" placeholder="Yet bed any for travelling assistance..."></textarea>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Link Text</label>
+                <input type="text" id="vr-link" class="form-control" placeholder="Request Early Access to Get Started">
+            </div>
+            <div class="form-group">
+                <label class="form-label">VR Image</label>
+                <div>
+                    <img id="vr-image-preview" class="image-preview" src="Feature Image.png" alt="VR image">
+                    <div style="margin-top: 0.5rem;">
+                        <button class="btn btn-outline btn-sm" id="upload-vr-image">📤 Upload New Image</button>
+                        <input type="file" id="vr-image-input" accept="image/*" style="display: none;">
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section id="blog-panel" class="panel">
+            <div class="panel-title">
+                <span>Blog Posts</span>
+                <button class="btn btn-primary btn-sm" id="add-blog-post">➕ Add Post</button>
+            </div>
+            <div id="blog-posts-list" class="item-list">
+            </div>
+        </section>
+
+        <section id="footer-panel" class="panel">
+            <div class="panel-title">Footer</div>
+            <div class="form-group">
+                <label class="form-label">Brand Name</label>
+                <input type="text" id="footer-brand" class="form-control" placeholder="GPT-3">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Address</label>
+                <input type="text" id="footer-address" class="form-control" placeholder="Crechterwoord K12 182 DK Alknjkcb, All Rights Reserved">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Copyright</label>
+                <input type="text" id="footer-copyright" class="form-control" placeholder="© 2021 GPT-3. All rights reserved.">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Links Section Title</label>
+                <input type="text" id="footer-links-title" class="form-control" placeholder="Links">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Links (one per line)</label>
+                <textarea id="footer-links" class="form-control" rows="4" placeholder="Overons&#10;Social Media&#10;Counters&#10;Contact"></textarea>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Company Section Title</label>
+                <input type="text" id="footer-company-title" class="form-control" placeholder="Company">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Company Links (one per line)</label>
+                <textarea id="footer-company" class="form-control" rows="3" placeholder="Terms & Conditions&#10;Privacy Policy&#10;Contact"></textarea>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Contact Section Title</label>
+                <input type="text" id="footer-contact-title" class="form-control" placeholder="Get in touch">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Contact Items (one per line)</label>
+                <textarea id="footer-contact" class="form-control" rows="3" placeholder="Crechterwoord K12 182 DK Alknjkcb&#10;085-132567&#10;info@payme.net"></textarea>
+            </div>
+        </section>
+
+        <div id="toast" class="toast">Content saved!</div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+          
+            loadContent();
+            setupEventListeners();
+            showPanel('nav');
+
+           
+            document.querySelectorAll('.sidebar-link[data-section]').forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
+                    this.classList.add('active');
+                    const section = this.getAttribute('data-section');
+                    showPanel(section);
+                });
+            });
+
+           
+            document.getElementById('saveAll').addEventListener('click', saveContent);
+            document.getElementById('resetAll').addEventListener('click', function() {
+                if (confirm('Reset all content to default? This cannot be undone.')) {
+                    localStorage.removeItem('dashboardContent');
+                    location.reload();
+                }
+            });
+
+          
+            document.getElementById('upload-hero-image').addEventListener('click', function() {
+                document.getElementById('hero-image-input').click();
+            });
+            document.getElementById('hero-image-input').addEventListener('change', function(e) {
+                handleImageUpload(e, 'hero-image-preview');
+            });
+
+            document.getElementById('upload-vr-image').addEventListener('click', function() {
+                document.getElementById('vr-image-input').click();
+            });
+            document.getElementById('vr-image-input').addEventListener('change', function(e) {
+                handleImageUpload(e, 'vr-image-preview');
+            });
+
+           
+            document.getElementById('add-company-logo').addEventListener('click', addCompanyLogo);
+            document.getElementById('add-gpt3-feature').addEventListener('click', addGPT3Feature);
+            document.getElementById('add-future-feature').addEventListener('click', addFutureFeature);
+            document.getElementById('add-blog-post').addEventListener('click', addBlogPost);
+
+            
+            if (!localStorage.getItem('dashboardContent')) {
+                showToast('Welcome! Start customizing your GPT-3 page.');
+            }
+        });
+
+        function showPanel(section) {
+            
+            document.querySelectorAll('.panel').forEach(panel => {
+                panel.style.display = 'none';
+            });
+            document.getElementById(`${section}-panel`).style.display = 'block';
+            window.scrollTo(0, 0);
+        }
+
+        function setupEventListeners() {
+            
+            document.querySelectorAll('.form-control').forEach(input => {
+                input.addEventListener('blur', saveContent);
+            });
+        }
+
+        function handleImageUpload(event, previewId) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById(previewId).src = e.target.result;
+                saveContent();
+                showToast('Image updated!');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function addCompanyLogo() {
+            const container = document.getElementById('company-logos-list');
+            const id = Date.now();
+            const div = document.createElement('div');
+            div.className = 'item-card';
+            div.innerHTML = `
+                <div>
+                    <img src="https://via.placeholder.com/100x30?text=Logo" alt="Company Logo" style="height: 30px; filter: grayscale(100%);" class="company-logo-img" data-id="${id}">
+                    <div style="margin-top: 0.5rem;">
+                        <button class="btn btn-outline btn-sm upload-logo-btn" data-id="${id}">📤 Upload</button>
+                        <input type="file" class="logo-upload-input" data-id="${id}" accept="image/*" style="display: none;">
+                    </div>
+                </div>
+                <div class="item-actions">
+                    <button class="btn btn-danger btn-sm delete-logo-btn" data-id="${id}">🗑️ Delete</button>
+                </div>
+            `;
+            container.appendChild(div);
+
+            div.querySelector('.upload-logo-btn').addEventListener('click', function() {
+                div.querySelector('.logo-upload-input').click();
+            });
+            div.querySelector('.logo-upload-input').addEventListener('change', function(e) {
+                const img = div.querySelector(`.company-logo-img[data-id="${id}"]`);
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    img.src = e.target.result;
+                    saveContent();
+                    showToast('Logo updated!');
+                };
+                reader.readAsDataURL(e.target.files[0]);
+            });
+
+            // Setup delete
+            div.querySelector('.delete-logo-btn').addEventListener('click', function() {
+                if (confirm('Delete this logo?')) {
+                    div.remove();
+                    saveContent();
+                }
+            });
+
+            saveContent();
+        }
+
+        function addGPT3Feature() {
+            const container = document.getElementById('gpt3-features-list');
+            const id = Date.now();
+            const div = document.createElement('div');
+            div.className = 'item-card';
+            div.innerHTML = `
+                <div style="flex: 1;">
+                    <div class="form-group">
+                        <input type="text" class="form-control" placeholder="Feature Title" data-id="${id}" data-field="title">
+                    </div>
+                    <div class="form-group">
+                        <textarea class="form-control" rows="2" placeholder="Feature Description" data-id="${id}" data-field="desc"></textarea>
+                    </div>
+                </div>
+                <div class="item-actions">
+                    <button class="btn btn-danger btn-sm" data-id="${id}" data-action="delete-feature">🗑️ Delete</button>
+                </div>
+            `;
+            container.appendChild(div);
+
+            div.querySelector('[data-action="delete-feature"]').addEventListener('click', function() {
+                if (confirm('Delete this feature?')) {
+                    div.remove();
+                    saveContent();
+                }
+            });
+
+        
+            div.querySelectorAll('.form-control').forEach(input => {
+                input.addEventListener('blur', saveContent);
+            });
+
+            saveContent();
+        }
+
+        function addFutureFeature() {
+            const container = document.getElementById('future-features-list');
+            const id = Date.now();
+            const div = document.createElement('div');
+            div.className = 'item-card';
+            div.innerHTML = `
+                <div style="flex: 1;">
+                    <div class="form-group">
+                        <input type="text" class="form-control" placeholder="Feature Title" data-id="${id}" data-field="title">
+                    </div>
+                    <div class="form-group">
+                        <textarea class="form-control" rows="2" placeholder="Feature Description" data-id="${id}" data-field="desc"></textarea>
+                    </div>
+                </div>
+                <div class="item-actions">
+                    <button class="btn btn-danger btn-sm" data-id="${id}" data-action="delete-future">🗑️ Delete</button>
+                </div>
+            `;
+            container.appendChild(div);
+
+            div.querySelector('[data-action="delete-future"]').addEventListener('click', function() {
+                if (confirm('Delete this feature?')) {
+                    div.remove();
+                    saveContent();
+                }
+            });
+
+            div.querySelectorAll('.form-control').forEach(input => {
+                input.addEventListener('blur', saveContent);
+            });
+
+            saveContent();
+        }
+
+        function addBlogPost() {
+            const container = document.getElementById('blog-posts-list');
+            const id = Date.now();
+            const div = document.createElement('div');
+            div.className = 'item-card';
+            div.innerHTML = `
+                <div style="flex: 1;">
+                    <div class="form-group">
+                        <label>Date</label>
+                        <input type="text" class="form-control" value="Jan 01, 2025" data-id="${id}" data-field="date">
+                    </div>
+                    <div class="form-group">
+                        <label>Title</label>
+                        <input type="text" class="form-control" placeholder="Blog Post Title" data-id="${id}" data-field="title">
+                    </div>
+                    <div class="form-group">
+                        <label>Author/CTA</label>
+                        <input type="text" class="form-control" value="Read Full Article" data-id="${id}" data-field="author">
+                    </div>
+                    <div class="form-group">
+                        <label>Image</label>
+                        <img src="https://via.placeholder.com/400x200?text=Blog+Image" alt="Blog Image" style="max-width: 100%; border-radius: 8px;" data-id="${id}" class="blog-image-preview">
+                        <div style="margin-top: 0.5rem;">
+                            <button class="btn btn-outline btn-sm upload-blog-btn" data-id="${id}">📤 Upload</button>
+                            <input type="file" class="blog-upload-input" data-id="${id}" accept="image/*" style="display: none;">
+                        </div>
+                    </div>
+                </div>
+                <div class="item-actions">
+                    <button class="btn btn-danger btn-sm" data-id="${id}" data-action="delete-blog">🗑️ Delete</button>
+                </div>
+            `;
+            container.appendChild(div);
+
+            div.querySelector('.upload-blog-btn').addEventListener('click', function() {
+                div.querySelector('.blog-upload-input').click();
+            });
+            div.querySelector('.blog-upload-input').addEventListener('change', function(e) {
+                const img = div.querySelector(`.blog-image-preview[data-id="${id}"]`);
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    img.src = e.target.result;
+                    saveContent();
+                    showToast('Blog image updated!');
+                };
+                reader.readAsDataURL(e.target.files[0]);
+            });
+
+            
+            div.querySelector('[data-action="delete-blog"]').addEventListener('click', function() {
+                if (confirm('Delete this blog post?')) {
+                    div.remove();
+                    saveContent();
+                }
+            });
+
+            div.querySelectorAll('.form-control').forEach(input => {
+                input.addEventListener('blur', saveContent);
+            });
+
+            saveContent();
+        }
+
+        function saveContent() {
+            const data = {
+                nav: {
+                    logo: document.getElementById('nav-logo').value,
+                    menu: document.getElementById('nav-menu').value,
+                    signin: document.getElementById('nav-signin').value,
+                    signup: document.getElementById('nav-signup').value
+                },
+                hero: {
+                    title: document.getElementById('hero-title').value,
+                    desc: document.getElementById('hero-desc').value,
+                    btn: document.getElementById('hero-btn').value,
+                    image: document.getElementById('hero-image-preview').src
+                },
+                gpt3: {
+                    label: document.getElementById('gpt3-label').value,
+                    desc: document.getElementById('gpt3-desc').value,
+                    link: document.getElementById('gpt3-link').value,
+                    heading: document.getElementById('gpt3-heading').value,
+                    features: []
+                },
+                future: {
+                    title: document.getElementById('future-title').value,
+                    link: document.getElementById('future-link').value,
+                    features: []
+                },
+                vr: {
+                    subtitle: document.getElementById('vr-subtitle').value,
+                    title: document.getElementById('vr-title').value,
+                    desc: document.getElementById('vr-desc').value,
+                    link: document.getElementById('vr-link').value,
+                    image: document.getElementById('vr-image-preview').src
+                },
+                blog: {
+                    posts: []
+                },
+                footer: {
+                    brand: document.getElementById('footer-brand').value,
+                    address: document.getElementById('footer-address').value,
+                    copyright: document.getElementById('footer-copyright').value,
+                    linksTitle: document.getElementById('footer-links-title').value,
+                    links: document.getElementById('footer-links').value,
+                    companyTitle: document.getElementById('footer-company-title').value,
+                    company: document.getElementById('footer-company').value,
+                    contactTitle: document.getElementById('footer-contact-title').value,
+                    contact: document.getElementById('footer-contact').value
+                },
+                companies: []
+            };
+
+           
+            document.querySelectorAll('#gpt3-features-list .item-card').forEach(card => {
+                const id = card.querySelector('[data-field="title"]').getAttribute('data-id');
+                data.gpt3.features.push({
+                    id: id,
+                    title: card.querySelector(`[data-id="${id}"][data-field="title"]`).value,
+                    desc: card.querySelector(`[data-id="${id}"][data-field="desc"]`).value
+                });
+            });
+
+           
+            document.querySelectorAll('#future-features-list .item-card').forEach(card => {
+                const id = card.querySelector('[data-field="title"]').getAttribute('data-id');
+                data.future.features.push({
+                    id: id,
+                    title: card.querySelector(`[data-id="${id}"][data-field="title"]`).value,
+                    desc: card.querySelector(`[data-id="${id}"][data-field="desc"]`).value
+                });
+            });
+
+            document.querySelectorAll('#blog-posts-list .item-card').forEach(card => {
+                const id = card.querySelector('[data-field="date"]').getAttribute('data-id');
+                data.blog.posts.push({
+                    id: id,
+                    date: card.querySelector(`[data-id="${id}"][data-field="date"]`).value,
+                    title: card.querySelector(`[data-id="${id}"][data-field="title"]`).value,
+                    author: card.querySelector(`[data-id="${id}"][data-field="author"]`).value,
+                    image: card.querySelector(`.blog-image-preview[data-id="${id}"]`).src
+                });
+            });
+
+           
+            document.querySelectorAll('#company-logos-list .company-logo-img').forEach(img => {
+                const id = img.getAttribute('data-id');
+                data.companies.push({
+                    id: id,
+                    src: img.src
+                });
+            });
+
+            localStorage.setItem('dashboardContent', JSON.stringify(data));
+            showToast('Content saved!');
+        }
+
+        function loadContent() {
+            const saved = localStorage.getItem('dashboardContent');
+            if (!saved) {
+                loadDefaults();
+                return;
+            }
+
+            const data = JSON.parse(saved);
+
+           
+            document.getElementById('nav-logo').value = data.nav?.logo || 'GPT-3';
+            document.getElementById('nav-menu').value = data.nav?.menu || 'Home\nWhat is GPT?\nOpen AI\nCase Studies\nLibrary';
+            document.getElementById('nav-signin').value = data.nav?.signin || 'Sign in';
+            document.getElementById('nav-signup').value = data.nav?.signup || 'Sign up';
+            
+            document.getElementById('hero-title').value = data.hero?.title || 'Let\'s Build Something amazing with GPT-3 OpenAI';
+            document.getElementById('hero-desc').value = data.hero?.desc || 'Yet bed any for travelling assistance indulgence unpleasing. Not thoughts all exercise blessing. Indulgence way everything joy alteration boisterous the attachment. Party we years to order allow asked of.';
+            document.getElementById('hero-btn').value = data.hero?.btn || 'Get Started';
+            document.getElementById('hero-image-preview').src = data.hero?.image || 'Header Illustration.png';
+   
+            document.getElementById('gpt3-label').value = data.gpt3?.label || 'What is GPT-3';
+            document.getElementById('gpt3-desc').value = data.gpt3?.desc || 'We so opinion friends me message as delight. Whole front do of plate heard oh ought. His defective nor convinced residence own. Connection has put impossible own apartments boisterous. At jointure ladyship an insisted so humanity he. Friendly bachelor entrance to on by.';
+            document.getElementById('gpt3-link').value = data.gpt3?.link || 'Explore The Library';
+            document.getElementById('gpt3-heading').value = data.gpt3?.heading || 'The possibilities are beyond your imagination';
+
+            const gpt3Container = document.getElementById('gpt3-features-list');
+            gpt3Container.innerHTML = '';
+            (data.gpt3?.features || []).forEach(feature => {
+                const div = document.createElement('div');
+                div.className = 'item-card';
+                div.innerHTML = `
+                    <div style="flex: 1;">
+                        <div class="form-group">
+                            <input type="text" class="form-control" value="${escapeHtml(feature.title)}" data-id="${feature.id}" data-field="title">
+                        </div>
+                        <div class="form-group">
+                            <textarea class="form-control" rows="2" data-id="${feature.id}" data-field="desc">${escapeHtml(feature.desc)}</textarea>
+                        </div>
+                    </div>
+                    <div class="item-actions">
+                        <button class="btn btn-danger btn-sm" data-id="${feature.id}" data-action="delete-feature">🗑️ Delete</button>
+                    </div>
+                `;
+                gpt3Container.appendChild(div);
+
+                div.querySelector('[data-action="delete-feature"]').addEventListener('click', function() {
+                    if (confirm('Delete this feature?')) {
+                        div.remove();
+                        saveContent();
+                    }
+                });
+
+                div.querySelectorAll('.form-control').forEach(input => {
+                    input.addEventListener('blur', saveContent);
+                });
+            });
+
+            
+            document.getElementById('future-title').value = data.future?.title || 'The Future is Now and You Just Need To Realize It. Step into Future Today & Make it Happen.';
+            document.getElementById('future-link').value = data.future?.link || 'Request Early Access to Get Started';
+
+           
+            const futureContainer = document.getElementById('future-features-list');
+            futureContainer.innerHTML = '';
+            (data.future?.features || []).forEach(feature => {
+                const div = document.createElement('div');
+                div.className = 'item-card';
+                div.innerHTML = `
+                    <div style="flex: 1;">
+                        <div class="form-group">
+                            <input type="text" class="form-control" value="${escapeHtml(feature.title)}" data-id="${feature.id}" data-field="title">
+                        </div>
+                        <div class="form-group">
+                            <textarea class="form-control" rows="2" data-id="${feature.id}" data-field="desc">${escapeHtml(feature.desc)}</textarea>
+                        </div>
+                    </div>
+                    <div class="item-actions">
+                        <button class="btn btn-danger btn-sm" data-id="${feature.id}" data-action="delete-future">🗑️ Delete</button>
+                    </div>
+                `;
+                futureContainer.appendChild(div);
+
+                div.querySelector('[data-action="delete-future"]').addEventListener('click', function() {
+                    if (confirm('Delete this feature?')) {
+                        div.remove();
+                        saveContent();
+                    }
+                });
+
+                div.querySelectorAll('.form-control').forEach(input => {
+                    input.addEventListener('blur', saveContent);
+                });
+            });
+            document.getElementById('vr-subtitle').value = data.vr?.subtitle || 'Request Early Access to Get Started';
+            document.getElementById('vr-title').value = data.vr?.title || 'The possibilities are beyond your imagination';
+            document.getElementById('vr-desc').value = data.vr?.desc || 'Yet bed any for travelling assistance indulgence unpleasing. Not thoughts all exercise blessing. Indulgence way everything joy alteration boisterous the attachment. Party we years to order allow asked of.';
+            document.getElementById('vr-link').value = data.vr?.link || 'Request Early Access to Get Started';
+            document.getElementById('vr-image-preview').src = data.vr?.image || 'Feature Image.png';
+
+        
+            const blogContainer = document.getElementById('blog-posts-list');
+            blogContainer.innerHTML = '';
+            (data.blog?.posts || []).forEach(post => {
+                const div = document.createElement('div');
+                div.className = 'item-card';
+                div.innerHTML = `
+                    <div style="flex: 1;">
+                        <div class="form-group">
+                            <label>Date</label>
+                            <input type="text" class="form-control" value="${escapeHtml(post.date)}" data-id="${post.id}" data-field="date">
+                        </div>
+                        <div class="form-group">
+                            <label>Title</label>
+                            <input type="text" class="form-control" value="${escapeHtml(post.title)}" data-id="${post.id}" data-field="title">
+                        </div>
+                        <div class="form-group">
+                            <label>Author/CTA</label>
+                            <input type="text" class="form-control" value="${escapeHtml(post.author)}" data-id="${post.id}" data-field="author">
+                        </div>
+                        <div class="form-group">
+                            <label>Image</label>
+                            <img src="${post.image}" alt="Blog Image" style="max-width: 100%; border-radius: 8px;" data-id="${post.id}" class="blog-image-preview">
+                            <div style="margin-top: 0.5rem;">
+                                <button class="btn btn-outline btn-sm upload-blog-btn" data-id="${post.id}">📤 Upload</button>
+                                <input type="file" class="blog-upload-input" data-id="${post.id}" accept="image/*" style="display: none;">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="item-actions">
+                        <button class="btn btn-danger btn-sm" data-id="${post.id}" data-action="delete-blog">🗑️ Delete</button>
+                    </div>
+                `;
+                blogContainer.appendChild(div);
+
+                
+                div.querySelector('.upload-blog-btn').addEventListener('click', function() {
+                    div.querySelector('.blog-upload-input').click();
+                });
+                div.querySelector('.blog-upload-input').addEventListener('change', function(e) {
+                    const img = div.querySelector(`.blog-image-preview[data-id="${post.id}"]`);
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        img.src = e.target.result;
+                        saveContent();
+                        showToast('Blog image updated!');
+                    };
+                    reader.readAsDataURL(e.target.files[0]);
+                });
+
+                
+                div.querySelector('[data-action="delete-blog"]').addEventListener('click', function() {
+                    if (confirm('Delete this blog post?')) {
+                        div.remove();
+                        saveContent();
+                    }
+                });
+
+                
+                div.querySelectorAll('.form-control').forEach(input => {
+                    input.addEventListener('blur', saveContent);
+                });
+            });
+
+            
+            document.getElementById('footer-brand').value = data.footer?.brand || 'GPT-3';
+            document.getElementById('footer-address').value = data.footer?.address || 'Crechterwoord K12 182 DK Alknjkcb, All Rights Reserved';
+            document.getElementById('footer-copyright').value = data.footer?.copyright || '© 2021 GPT-3. All rights reserved.';
+            document.getElementById('footer-links-title').value = data.footer?.linksTitle || 'Links';
+            document.getElementById('footer-links').value = data.footer?.links || 'Overons\nSocial Media\nCounters\nContact';
+            document.getElementById('footer-company-title').value = data.footer?.companyTitle || 'Company';
+            document.getElementById('footer-company').value = data.footer?.company || 'Terms & Conditions\nPrivacy Policy\nContact';
+            document.getElementById('footer-contact-title').value = data.footer?.contactTitle || 'Get in touch';
+            document.getElementById('footer-contact').value = data.footer?.contact || 'Crechterwoord K12 182 DK Alknjkcb\n085-132567\ninfo@payme.net';
+
+        
+            const companiesContainer = document.getElementById('company-logos-list');
+            companiesContainer.innerHTML = '';
+            (data.companies || []).forEach(logo => {
+                const id = logo.id;
+                const div = document.createElement('div');
+                div.className = 'item-card';
+                div.innerHTML = `
+                    <div>
+                        <img src="${logo.src}" alt="Company Logo" style="height: 30px; filter: grayscale(100%);" class="company-logo-img" data-id="${id}">
+                        <div style="margin-top: 0.5rem;">
+                            <button class="btn btn-outline btn-sm upload-logo-btn" data-id="${id}">📤 Upload</button>
+                            <input type="file" class="logo-upload-input" data-id="${id}" accept="image/*" style="display: none;">
+                        </div>
+                    </div>
+                    <div class="item-actions">
+                        <button class="btn btn-danger btn-sm delete-logo-btn" data-id="${id}">🗑️ Delete</button>
+                    </div>
+                `;
+                companiesContainer.appendChild(div);
+
+                
+                div.querySelector('.upload-logo-btn').addEventListener('click', function() {
+                    div.querySelector('.logo-upload-input').click();
+                });
+                div.querySelector('.logo-upload-input').addEventListener('change', function(e) {
+                    const img = div.querySelector(`.company-logo-img[data-id="${id}"]`);
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        img.src = e.target.result;
+                        saveContent();
+                        showToast('Logo updated!');
+                    };
+                    reader.readAsDataURL(e.target.files[0]);
+                });
+
+            
+                div.querySelector('.delete-logo-btn').addEventListener('click', function() {
+                    if (confirm('Delete this logo?')) {
+                        div.remove();
+                        saveContent();
+                    }
+                });
+            });
+        }
+
+        function loadDefaults() {
+            
+            document.getElementById('nav-logo').value = 'GPT-3';
+            document.getElementById('nav-menu').value = 'Home\nWhat is GPT?\nOpen AI\nCase Studies\nLibrary';
+            document.getElementById('nav-signin').value = 'Sign in';
+            document.getElementById('nav-signup').value = 'Sign up';
+
+            document.getElementById('hero-title').value = 'Let\'s Build Something amazing with GPT-3 OpenAI';
+            document.getElementById('hero-desc').value = 'Yet bed any for travelling assistance indulgence unpleasing. Not thoughts all exercise blessing. Indulgence way everything joy alteration boisterous the attachment. Party we years to order allow asked of.';
+            document.getElementById('hero-btn').value = 'Get Started';
+
+            document.getElementById('gpt3-label').value = 'What is GPT-3';
+            document.getElementById('gpt3-desc').value = 'We so opinion friends me message as delight. Whole front do of plate heard oh ought. His defective nor convinced residence own. Connection has put impossible own apartments boisterous. At jointure ladyship an insisted so humanity he. Friendly bachelor entrance to on by.';
+            document.getElementById('gpt3-link').value = 'Explore The Library';
+            document.getElementById('gpt3-heading').value = 'The possibilities are beyond your imagination';
+
+            
+            const gpt3Container = document.getElementById('gpt3-features-list');
+            gpt3Container.innerHTML = '';
+            [
+                { title: 'Chatbots', desc: 'We so opinion friends me message as delight. Whole front do of plate heard oh ought.' },
+                { title: 'Knowledgebase', desc: 'At jointure ladyship an insisted so humanity he. Friendly bachelor entrance to on by. As put impossible own apartments b' },
+                { title: 'Education', desc: 'At jointure ladyship an insisted so humanity he. Friendly bachelor entrance to on by. As put impossible own apartments b' }
+            ].forEach((feature, idx) => {
+                const id = `default-${idx}`;
+                const div = document.createElement('div');
+                div.className = 'item-card';
+                div.innerHTML = `
+                    <div style="flex: 1;">
+                        <div class="form-group">
+                            <input type="text" class="form-control" value="${escapeHtml(feature.title)}" data-id="${id}" data-field="title">
+                        </div>
+                        <div class="form-group">
+                            <textarea class="form-control" rows="2" data-id="${id}" data-field="desc">${escapeHtml(feature.desc)}</textarea>
+                        </div>
+                    </div>
+                    <div class="item-actions">
+                        <button class="btn btn-danger btn-sm" data-id="${id}" data-action="delete-feature">🗑️ Delete</button>
+                    </div>
+                `;
+                gpt3Container.appendChild(div);
+
+                div.querySelector('[data-action="delete-feature"]').addEventListener('click', function() {
+                    if (confirm('Delete this feature?')) {
+                        div.remove();
+                        saveContent();
+                    }
+                });
+
+                div.querySelectorAll('.form-control').forEach(input => {
+                    input.addEventListener('blur', saveContent);
+                });
+            });
+
+            document.getElementById('future-title').value = 'The Future is Now and You Just Need To Realize It. Step into Future Today & Make it Happen.';
+            document.getElementById('future-link').value = 'Request Early Access to Get Started';
+
+            
+            const futureContainer = document.getElementById('future-features-list');
+            futureContainer.innerHTML = '';
+            [
+                { title: 'Improving end distrusts instantly', desc: 'From they fine john he give of rich he. They age and draw mrs like. Improving end distrusts may instantly was household applauded.' },
+                { title: 'Become the tended active', desc: 'Considered sympathize ten uncommonly occasional assistance sufficient not. Letter of on become he tended active enable to.' },
+                { title: 'Message or am nothing', desc: 'Led ask possible mistress relation elegance eat likewise debating. By message or am nothing amongst chiefly address.' },
+                { title: 'Really boy law county', desc: 'Really boy law county she unable her sister. Feet you off its like like six. Among sex are leave law built now. In built table in an rapid blush.' }
+            ].forEach((feature, idx) => {
+                const id = `default-future-${idx}`;
+                const div = document.createElement('div');
+                div.className = 'item-card';
+                div.innerHTML = `
+                    <div style="flex: 1;">
+                        <div class="form-group">
+                            <input type="text" class="form-control" value="${escapeHtml(feature.title)}" data-id="${id}" data-field="title">
+                        </div>
+                        <div class="form-group">
+                            <textarea class="form-control" rows="2" data-id="${id}" data-field="desc">${escapeHtml(feature.desc)}</textarea>
+                        </div>
+                    </div>
+                    <div class="item-actions">
+                        <button class="btn btn-danger btn-sm" data-id="${id}" data-action="delete-future">🗑️ Delete</button>
+                    </div>
+                `;
+                futureContainer.appendChild(div);
+
+                div.querySelector('[data-action="delete-future"]').addEventListener('click', function() {
+                    if (confirm('Delete this feature?')) {
+                        div.remove();
+                        saveContent();
+                    }
+                });
+
+                div.querySelectorAll('.form-control').forEach(input => {
+                    input.addEventListener('blur', saveContent);
+                });
+            });
+
+            document.getElementById('vr-subtitle').value = 'Request Early Access to Get Started';
+            document.getElementById('vr-title').value = 'The possibilities are beyond your imagination';
+            document.getElementById('vr-desc').value = 'Yet bed any for travelling assistance indulgence unpleasing. Not thoughts all exercise blessing. Indulgence way everything joy alteration boisterous the attachment. Party we years to order allow asked of.';
+            document.getElementById('vr-link').value = 'Request Early Access to Get Started';
+
+            
+            const blogContainer = document.getElementById('blog-posts-list');
+            blogContainer.innerHTML = '';
+            [
+                { date: 'Sep 26, 2021', title: 'GPT-3 and Open AI is the future. Let us explore how it is?', author: 'Read Full Article', image: '1st.png' },
+                { date: 'Sep 26, 2021', title: 'GPT-3 and Open AI is the future. Let us explore how it is?', author: 'Read Full Article', image: '2nd.png' },
+                { date: 'Sep 26, 2021', title: 'GPT-3 and Open AI is the future. Let us explore how it is?', author: 'Read Full Article', image: '3rd.png' },
+                { date: 'Sep 26, 2021', title: 'GPT-3 and Open AI is the future. Let us explore how it is?', author: 'Read Full Article', image: '4rth.png' },
+                { date: 'Sep 26, 2021', title: 'GPT-3 and Open AI is the future. Let us explore how it is?', author: 'Read Full Article', image: '5th.png' }
+            ].forEach((post, idx) => {
+                const id = `default-blog-${idx}`;
+                const div = document.createElement('div');
+                div.className = 'item-card';
+                div.innerHTML = `
+                    <div style="flex: 1;">
+                        <div class="form-group">
+                            <label>Date</label>
+                            <input type="text" class="form-control" value="${escapeHtml(post.date)}" data-id="${id}" data-field="date">
+                        </div>
+                        <div class="form-group">
+                            <label>Title</label>
+                            <input type="text" class="form-control" value="${escapeHtml(post.title)}" data-id="${id}" data-field="title">
+                        </div>
+                        <div class="form-group">
+                            <label>Author/CTA</label>
+                            <input type="text" class="form-control" value="${escapeHtml(post.author)}" data-id="${id}" data-field="author">
+                        </div>
+                        <div class="form-group">
+                            <label>Image</label>
+                            <img src="${post.image}" alt="Blog Image" style="max-width: 100%; border-radius: 8px;" data-id="${id}" class="blog-image-preview">
+                            <div style="margin-top: 0.5rem;">
+                                <button class="btn btn-outline btn-sm upload-blog-btn" data-id="${id}">📤 Upload</button>
+                                <input type="file" class="blog-upload-input" data-id="${id}" accept="image/*" style="display: none;">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="item-actions">
+                        <button class="btn btn-danger btn-sm" data-id="${id}" data-action="delete-blog">🗑️ Delete</button>
+                    </div>
+                `;
+                blogContainer.appendChild(div);
+
+    
+                div.querySelector('.upload-blog-btn').addEventListener('click', function() {
+                    div.querySelector('.blog-upload-input').click();
+                });
+                div.querySelector('.blog-upload-input').addEventListener('change', function(e) {
+                    const img = div.querySelector(`.blog-image-preview[data-id="${id}"]`);
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        img.src = e.target.result;
+                        saveContent();
+                        showToast('Blog image updated!');
+                    };
+                    reader.readAsDataURL(e.target.files[0]);
+                });
+
+                
+                div.querySelector('[data-action="delete-blog"]').addEventListener('click', function() {
+                    if (confirm('Delete this blog post?')) {
+                        div.remove();
+                        saveContent();
+                    }
+                });
+
+            
+                div.querySelectorAll('.form-control').forEach(input => {
+                    input.addEventListener('blur', saveContent);
+                });
+            });
+
+            document.getElementById('footer-brand').value = 'GPT-3';
+            document.getElementById('footer-address').value = 'Crechterwoord K12 182 DK Alknjkcb, All Rights Reserved';
+            document.getElementById('footer-copyright').value = '© 2021 GPT-3. All rights reserved.';
+            document.getElementById('footer-links-title').value = 'Links';
+            document.getElementById('footer-links').value = 'Overons\nSocial Media\nCounters\nContact';
+            document.getElementById('footer-company-title').value = 'Company';
+            document.getElementById('footer-company').value = 'Terms & Conditions\nPrivacy Policy\nContact';
+            document.getElementById('footer-contact-title').value = 'Get in touch';
+            document.getElementById('footer-contact').value = 'Crechterwoord K12 182 DK Alknjkcb\n085-132567\ninfo@payme.net';
+
+            
+            const companiesContainer = document.getElementById('company-logos-list');
+            companiesContainer.innerHTML = '';
+            ['google.png', 'slack.png', 'atlassian.png', 'dropbox.png', 'shopify.png'].forEach((src, idx) => {
+                const id = `default-company-${idx}`;
+                const div = document.createElement('div');
+                div.className = 'item-card';
+                div.innerHTML = `
+                    <div>
+                        <img src="${src}" alt="Company Logo" style="height: 30px; filter: grayscale(100%);" class="company-logo-img" data-id="${id}">
+                        <div style="margin-top: 0.5rem;">
+                            <button class="btn btn-outline btn-sm upload-logo-btn" data-id="${id}">📤 Upload</button>
+                            <input type="file" class="logo-upload-input" data-id="${id}" accept="image/*" style="display: none;">
+                        </div>
+                    </div>
+                    <div class="item-actions">
+                        <button class="btn btn-danger btn-sm delete-logo-btn" data-id="${id}">🗑️ Delete</button>
+                    </div>
+                `;
+                companiesContainer.appendChild(div);
+
+        
+                div.querySelector('.upload-logo-btn').addEventListener('click', function() {
+                    div.querySelector('.logo-upload-input').click();
+                });
+                div.querySelector('.logo-upload-input').addEventListener('change', function(e) {
+                    const img = div.querySelector(`.company-logo-img[data-id="${id}"]`);
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        img.src = e.target.result;
+                        saveContent();
+                        showToast('Logo updated!');
+                    };
+                    reader.readAsDataURL(e.target.files[0]);
+                });
+
+            
+                div.querySelector('.delete-logo-btn').addEventListener('click', function() {
+                    if (confirm('Delete this logo?')) {
+                        div.remove();
+                        saveContent();
+                    }
+                });
+            });
+
+            saveContent();
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
